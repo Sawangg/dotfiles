@@ -42,6 +42,14 @@ keybinds clear-defaults=true {
         bind "w" { ToggleFloatingPanes; SwitchToMode "Normal"; }
         bind "e" { TogglePaneEmbedOrFloating; SwitchToMode "Normal"; }
         bind "c" { SwitchToMode "RenamePane"; PaneNameInput 0; }
+        bind "a" { NewFloatingPane; SwitchToMode "Normal"; }
+        bind ";" { FocusLastPane; }
+        bind "i" { TogglePanePinned; SwitchToMode "Normal"; }
+        bind "v" { WatchPane; SwitchToMode "Normal"; }
+        bind "g" { IgnorePaneOutput; SwitchToMode "Normal"; }
+        bind "u" { MutePane; SwitchToMode "Normal"; }
+        bind "Shift z" { ToggleBars; SwitchToMode "Normal"; }
+        bind "Shift f" { ToggleFocusNoUiFullscreen; SwitchToMode "Normal"; }
     }
     tab {
         bind "Ctrl t" { SwitchToMode "Normal"; }
@@ -55,6 +63,9 @@ keybinds clear-defaults=true {
         bind "]" { BreakPaneRight; SwitchToMode "Normal"; }
         bind "[" { BreakPaneLeft; SwitchToMode "Normal"; }
         bind "Tab" { ToggleTab; }
+        bind "Space" { NextSwapLayout; }
+        bind "Shift Space" { PreviousSwapLayout; }
+        bind "u" { MuteTab; SwitchToMode "Normal"; }
     }
     scroll {
         bind "Ctrl s" { SwitchToMode "Normal"; }
@@ -95,10 +106,28 @@ keybinds clear-defaults=true {
         bind "Ctrl c" { SwitchToMode "Normal"; }
         bind "Esc" { UndoRenamePane; SwitchToMode "Pane"; }
     }
+    renamesession {
+        bind "Ctrl c" { SwitchToMode "Normal"; }
+        bind "Esc" { UndoRenameSession; SwitchToMode "Session"; }
+    }
     session {
         bind "Ctrl o" { SwitchToMode "Normal"; }
         bind "Ctrl s" { SwitchToMode "Scroll"; }
         bind "d" { Detach; }
+        bind "i" { ToggleSessionCard; SwitchToMode "Normal"; }
+        bind "n" { GoToNextAttention; SwitchToMode "Normal"; }
+        bind "u" { MuteSession; SwitchToMode "Normal"; }
+        bind "r" { SwitchToMode "RenameSession"; SessionNameInput 0; }
+        bind "Tab" { ToggleSession; SwitchToMode "Normal"; }
+        bind "Left" { GoToPreviousSession; SwitchToMode "Normal"; }
+        bind "Right" { GoToNextSession; SwitchToMode "Normal"; }
+        bind "l" {
+            LaunchOrFocusPlugin "zellij:layout-manager" {
+                floating true
+                move_to_focused_tab true
+            };
+            SwitchToMode "Normal"
+        }
         bind "w" {
             LaunchOrFocusPlugin "session-manager" {
                 floating true
@@ -179,6 +208,9 @@ keybinds clear-defaults=true {
             }
         }
 
+        bind "Alt i" { ToggleSessionCard; }
+        bind "Alt Shift i" { GoToNextAttention; }
+
         // Create a new note and open it in the default editor
         bind "Alt Shift o" {
             Run "bash" "-c" "read -p 'Please enter the new note name: ' notename && [ -n \"$notename\" ] && filename=\"${notename// /-}.md\" && echo -e \"---\\ntitle: \\\"$notename\\\"\\ndate: \\\"$(date +%Y-%m-%d)\\\"\\ntags:\\n    - New\\n---\\n\\n# $notename\\n\\n---\\n\\n# References\" > \"$filename\" && $EDITOR \"$filename\"" {
@@ -241,6 +273,8 @@ plugins {
     configuration location="zellij:configuration"
     plugin-manager location="zellij:plugin-manager"
     about location="zellij:about"
+    context-menu location="zellij:context-menu"
+    prompt location="zellij:prompt"
 
     autolock location="https://github.com/fresh2dev/zellij-autolock/releases/latest/download/zellij-autolock.wasm" {
         is_enabled true
@@ -254,6 +288,9 @@ plugins {
 // eg. "https://example.com/my-plugin.wasm"
 load_plugins {
     autolock
+    "zellij:bars" {
+        role "link"
+    }
 }
 
 theme "catppuccin-mocha"
@@ -400,3 +437,32 @@ default_layout "custom"
 // Default: true
 //
 show_startup_tips false
+
+// What panes, tabs and sessions need from you
+// Shown in the inbox (Alt i), pane/tab markers, the session indicator and the
+// Zellij terminal's tray icon. See: https://zellij.dev/documentation/inbox.html
+attention {
+    enabled true
+    frame_markers true
+    tab_markers true
+    // Pass the status to the outer terminal when it supports OSC 7501
+    host_status true
+    // List long-running commands as working, then done/failed
+    track_commands true
+    done_threshold_secs 10
+    // "all" notices output going quiet in every pane, "watched" only in watched panes
+    idle_rule "all"
+    // Show the inbox on session start when something needs you
+    startup_card "attention"
+    // Catppuccin Mocha
+    tray_badge_colors {
+        needs_you "#fab387"
+        failed "#f38ba8"
+        done "#a6e3a1"
+        working "#89b4fa"
+        quiet "#6c7086"
+        new_output "#94e2d5"
+    }
+}
+serialize_pane_viewport true
+serialization_interval 30
